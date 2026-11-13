@@ -1,3 +1,9 @@
+# airnow_helpers_formatted.R
+# Purpose: AirNow AQI forecast data and category helpers.
+# Source: RxSmoke Spot Screen & Superfog Screener.
+
+# 1. AQI Category Colors ----
+
 namedColors <- AirMonitor::US_AQI$colors_EPA
 
 names(namedColors) <- c(
@@ -5,6 +11,8 @@ names(namedColors) <- c(
   "Unhealthy for Sensitive Groups",
   AirMonitor::US_AQI$names_eng[4:6]
 )
+
+# 2. Extract AQI Categories ----
 
 extract_aqi_cat <- function(x) {
   vapply(
@@ -25,6 +33,8 @@ extract_aqi_cat <- function(x) {
     FUN.VALUE = character(1)
   )
 }
+
+# 3. Load AirNow Forecast KML ----
 
 load_airnow_kml <- function(day = c("today", "tomorrow")) {
   day <- match.arg(day)

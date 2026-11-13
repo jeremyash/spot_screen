@@ -1,3 +1,9 @@
+# ui_helpers_formatted.R
+# Purpose: UI components, map marker labels, and superfog legend helpers.
+# Source: RxSmoke Spot Screen & Superfog Screener.
+
+# 1. Fire Icon Paths ----
+
 make_fire_icon_path <- function(type = c("today", "yesterday")) {
   type <- match.arg(type)
   
@@ -8,6 +14,8 @@ make_fire_icon_path <- function(type = c("today", "yesterday")) {
   }
 }
 
+# 2. Map Marker Label Options ----
+
 marker_label_opts <- leaflet::labelOptions(
   style = list(
     "font-size" = "14px",
@@ -17,6 +25,8 @@ marker_label_opts <- leaflet::labelOptions(
   direction = "auto"
 )
 
+
+# 3. Superfog Legend Box ----
 
 sfog_legend_box <- function(label, border, bg, text) {
   htmltools::div(

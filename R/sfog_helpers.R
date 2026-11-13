@@ -1,3 +1,9 @@
+# sfog_helpers_formatted.R
+# Purpose: Superfog display and extraction cache helpers.
+# Source: RxSmoke Spot Screen & Superfog Screener.
+
+# 1. Download Superfog Display Cache ----
+
 download_sfog_display_cache <- function(url) {
   
   tf <- tempfile(fileext = ".rds")
@@ -33,6 +39,8 @@ download_sfog_display_cache <- function(url) {
   obj
 }
 
+# 2. Superfog Valid Times ----
+
 get_sfog_valid_times <- function(sfog_cache_obj) {
   
   valid_times <- sfog_cache_obj$valid_times
@@ -44,13 +52,17 @@ get_sfog_valid_times <- function(sfog_cache_obj) {
   )
 }
 
+# 3. Format Superfog Valid Time ----
+
 format_sfog_valid_time <- function(x) {
   
   format(
     lubridate::with_tz(x, "America/New_York"),
-    "%b %d, %Y %I:%M %p %Z"
+    "%b %d, %Y %H:%M %Z"
   )
 }
+
+# 4. Download Superfog Extraction Cache ----
 
 download_sfog_extract_cache <- function(url) {
   
@@ -87,6 +99,8 @@ download_sfog_extract_cache <- function(url) {
   obj
 }
 
+# 5. Determine Point Time Zone ----
+
 lookup_point_tz <- function(lat, lon, default_tz = "America/New_York") {
   
   if (is.na(lat) || is.na(lon)) {
@@ -109,6 +123,8 @@ lookup_point_tz <- function(lat, lon, default_tz = "America/New_York") {
     tz
   }
 }
+
+# 6. Format Local Time ----
 
 format_time_local <- function(time, tz, fmt = "%b %d, %Y %I:%M %p %Z") {
   format(

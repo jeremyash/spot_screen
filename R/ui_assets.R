@@ -1,3 +1,9 @@
+# ui_assets_formatted.R
+# Purpose: Embedded JavaScript, CSS, map controls, and UI styling.
+# Source: RxSmoke Spot Screen & Superfog Screener.
+
+# 1. Superfog Overlay JavaScript ----
+
 sfog_overlay_js <- function() {
   htmltools::tags$script(htmltools::HTML("
     Shiny.addCustomMessageHandler('sfog_set_overlay', function(data) {
@@ -38,6 +44,8 @@ sfog_overlay_js <- function() {
   "))
 }
 
+# 2. Superfog Overlay CSS ----
+
 sfog_overlay_css <- function() {
   htmltools::tags$style(htmltools::HTML("
     .sfog-png-overlay {
@@ -47,6 +55,8 @@ sfog_overlay_css <- function() {
     }
   "))
 }
+
+# 3. Spot Map Controls JavaScript ----
 
 spot_map_controls_js <- function() {
   htmltools::tags$script(htmltools::HTML("
@@ -74,6 +84,8 @@ spot_map_controls_js <- function() {
     });
   "))
 }
+
+# 4. Spot Map Forecast Legend ----
 
 spot_map_toggle_legend <- function(
     fire_icon_url_today,
@@ -141,6 +153,8 @@ spot_map_toggle_legend <- function(
   )
 }
 
+# 5. Spot Map Reset Button ----
+
 spot_map_reset_button <- function() {
   
   "
@@ -156,6 +170,8 @@ spot_map_reset_button <- function() {
   </button>
   "
 }
+
+# 6. Superfog Risk Legend ----
 
 sfog_risk_legend <- htmltools::HTML("
   <div class='sa-map-legend'>
@@ -178,6 +194,8 @@ sfog_risk_legend <- htmltools::HTML("
   </div>
 ")
 
+# 7. Superfog Map Reset Button ----
+
 sfog_map_reset_button <- function() {
   
   "
@@ -193,6 +211,8 @@ sfog_map_reset_button <- function() {
   </button>
   "
 }
+
+# 8. Map Loading Overlay ----
 
 map_loading_overlay <- function(message) {
   htmltools::div(
@@ -234,6 +254,8 @@ map_loading_overlay <- function(message) {
     )
   )
 }
+
+# 9. Application Theme CSS ----
 
 app_theme_css <- function() {
   htmltools::tags$style(htmltools::HTML("

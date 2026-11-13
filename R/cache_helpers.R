@@ -1,3 +1,9 @@
+# cache_helpers_formatted.R
+# Purpose: Download and format spot forecast cache data.
+# Source: RxSmoke Spot Screen & Superfog Screener.
+
+# 1. Download Spot Forecast Cache ----
+
 download_remote_cache <- function(url) {
   tf <- tempfile(fileext = ".rds")
   
@@ -13,6 +19,8 @@ download_remote_cache <- function(url) {
   
   x
 }
+
+# 2. Format Forecast Issuance Time ----
 
 format_issued_datetime <- function(x) {
   if (length(x) == 0 || all(is.na(x))) return(NA_character_)
