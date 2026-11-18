@@ -354,21 +354,48 @@ build_selected_info <- function(
 
     htmltools::HTML(base::as.character(kbl_table)),
 
+    # Screening category legend ----
+
     htmltools::div(
-      style = "text-align:center; font-size:18px; margin-top:8px;",
+      style = paste0(
+        "display:flex;",
+        "flex-wrap:wrap;",
+        "justify-content:center;",
+        "gap:8px;",
+        "margin-top:12px;",
+        "font-size:15px;"
+      ),
 
       htmltools::span(
-        style = "background-color:#CA0020;color:white;padding:8px 12px;margin-right:6px;font-weight:bold;",
+        style = paste0(
+          "background-color:#CA0020;",
+          "color:white;",
+          "padding:8px 12px;",
+          "font-weight:bold;",
+          "white-space:nowrap;"
+        ),
         "Critical"
       ),
 
       htmltools::span(
-        style = "background-color:#FFDA00;color:black;padding:8px 12px;margin-right:6px;font-weight:bold;",
+        style = paste0(
+          "background-color:#FFDA00;",
+          "color:black;",
+          "padding:8px 12px;",
+          "font-weight:bold;",
+          "white-space:nowrap;"
+        ),
         "Watch Out"
       ),
 
       htmltools::span(
-        style = "background-color:#D9D9D9;color:black;padding:8px 12px;margin-right:6px;font-weight:bold;",
+        style = paste0(
+          "background-color:#D9D9D9;",
+          "color:black;",
+          "padding:8px 12px;",
+          "font-weight:bold;",
+          "white-space:nowrap;"
+        ),
         "Minimal Concern"
       )
     )

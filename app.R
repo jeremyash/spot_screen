@@ -127,7 +127,7 @@ ui <- fluidPage(
   tabsetPanel(
     id = "main_tabs",
 
-  ## 5.3.1 Spot Map Tab ----
+    ## 5.3.1 Spot Map Tab ----
 
     tabPanel(
       "Spot Map",
@@ -139,8 +139,12 @@ ui <- fluidPage(
 
             uiOutput("spot_map_loading_overlay"),
 
-            leafletOutput("forecast_map", height = "650px"),
-            uiOutput("aqi_loading_overlay")
+            div(
+              class = "sa-spot-map",
+              leafletOutput("forecast_map", height = "650px")
+            ),
+            uiOutput("aqi_loading_overlay"),
+            div(class = "sa-map-swipe-hint", "Scroll down for forecast details · Use two fingers to move the map")
 
           ),
           div(
@@ -164,6 +168,7 @@ ui <- fluidPage(
         column(
           4,
           div(
+            class = "sa-spot-details",
             style = "
               height:650px;
               overflow-y:auto;
@@ -172,6 +177,11 @@ ui <- fluidPage(
               border-radius:10px;
             ",
 
+            div(
+              class = "sa-spot-details-heading",
+              tags$strong("Forecast Details"),
+              tags$span("Select a fire icon on the map to view its forecast below.")
+            ),
             div(
               class = "sa-card sa-fade-in",
 
@@ -182,7 +192,7 @@ ui <- fluidPage(
       )
     ),
 
-  ## 5.3.2 Spot Table Tab ----
+    ## 5.3.2 Spot Table Tab ----
 
     tabPanel(
       "Spot Table",
@@ -190,6 +200,7 @@ ui <- fluidPage(
         column(
           5,
           div(
+            class = "sa-spot-table-list",
             style = "
               height:650px;
               overflow-y:auto;
@@ -204,6 +215,8 @@ ui <- fluidPage(
         column(
           7,
           div(
+            id = "spot-table-details",
+            class = "sa-spot-table-details",
             style = "
               height:650px;
               overflow-y:auto;
@@ -212,6 +225,11 @@ ui <- fluidPage(
               border-radius:10px;
             ",
 
+            div(
+              class = "sa-spot-details-heading",
+              tags$strong("Forecast Details"),
+              tags$span("Select a burn unit above to view its screening results.")
+            ),
             div(
               class = "sa-card sa-fade-in",
 
@@ -222,17 +240,20 @@ ui <- fluidPage(
       )
     ),
 
-  ## 5.3.3 Superfog Risk Tab ----
+    ## 5.3.3 Superfog Risk Tab ----
 
     tabPanel(
       "Superfog Risk",
       fluidRow(
+        class = "sa-sfog-layout",
         column(
           8,
+          class = "sa-sfog-map-column",
 
-          uiOutput("sfog_loading_bar"),
+          div(class = "sa-sfog-loading", uiOutput("sfog_loading_bar")),
 
           div(
+            class = "sa-sfog-map-wrap",
             style = "position:relative;",
 
             uiOutput("sfog_map_loading_overlay"),
@@ -242,13 +263,24 @@ ui <- fluidPage(
               height = "520px"
             )
           ),
+          div(class = "sa-sfog-swipe-hint", "Scroll for forecast controls · Tap the map to select a point"),
 
-          uiOutput("sfog_plot_container")
+          div(
+            class = "sa-sfog-plot-wrap",
+            style = "display:none;",
+            div(
+              class = "sa-card sa-fade-in",
+              style = "margin-top:8px;",
+              plotOutput("sfog_point_risk_plot", height = "290px")
+            )
+          )
         ),
 
         column(
           4,
+          class = "sa-sfog-sidebar-column",
           div(
+            class = "sa-sfog-sidebar",
             style = "
               background:#f7f9fb;
               padding:15px;
@@ -376,7 +408,7 @@ ui <- fluidPage(
       )
     ),
 
-  ## 5.3.4 About Tab ----
+    ## 5.3.4 About Tab ----
 
     tabPanel(
       "About",
@@ -780,22 +812,22 @@ server <- function(input, output, session) {
 
   ## 6.2 Cache Loading Observers ----
 
-### Refresh production spot forecast cache ----
+  ### Refresh production spot forecast cache ----
 
-if (!IS_DEV) {
+  if (!IS_DEV) {
 
-  observe({
-    invalidateLater(60 * 1000, session)
+    observe({
+      invalidateLater(60 * 1000, session)
 
-    try({
-      fresh_cache <- download_remote_cache(
-        paste0(cache_url, "?t=", as.integer(Sys.time()))
-      )
-      cache_data(fresh_cache)
-    }, silent = TRUE)
-  })
+      try({
+        fresh_cache <- download_remote_cache(
+          paste0(cache_url, "?t=", as.integer(Sys.time()))
+        )
+        cache_data(fresh_cache)
+      }, silent = TRUE)
+    })
 
-}
+  }
 
   observeEvent(input$main_tabs, {
 
@@ -1119,7 +1151,26 @@ if (!IS_DEV) {
       addControl(
         html = spot_map_reset_button(),
         position = "topright"
-      )
+      ) |>
+      htmlwidgets::onRender("
+        function(el, x) {
+          var map = this;
+          var media = window.matchMedia('(max-width: 767px)');
+          function setDragMode() {
+            if (media.matches) {
+              map.dragging.disable();
+            } else {
+              map.dragging.enable();
+            }
+          }
+          setDragMode();
+          if (media.addEventListener) {
+            media.addEventListener('change', setDragMode);
+          } else if (media.addListener) {
+            media.addListener(setDragMode);
+          }
+        }
+      ")
   })
 
   output$sfog_map <- renderLeaflet({
@@ -1157,22 +1208,28 @@ if (!IS_DEV) {
       addControl(
         html = sfog_map_reset_button(),
         position = "topright"
-      )
-  })
-
-  output$sfog_plot_container <- renderUI({
-
-    req(selected_sfog_point())
-
-    div(
-      class = "sa-card sa-fade-in",
-      style = "margin-top:8px;",
-
-      plotOutput(
-        "sfog_point_risk_plot",
-        height = "290px"
-      )
-    )
+      ) |>
+      htmlwidgets::onRender("
+        function(el, x) {
+          var map = this;
+          var media = window.matchMedia('(max-width: 767px)');
+          function setDragMode() {
+            if (media.matches) {
+              map.dragging.disable();
+              map.scrollWheelZoom.disable();
+            } else {
+              map.dragging.enable();
+              map.scrollWheelZoom.enable();
+            }
+          }
+          setDragMode();
+          if (media.addEventListener) {
+            media.addEventListener('change', setDragMode);
+          } else if (media.addListener) {
+            media.addListener(setDragMode);
+          }
+        }
+      ")
   })
 
   ## 6.7 Map Proxy Observers ----
@@ -1273,6 +1330,12 @@ if (!IS_DEV) {
     handle_burn_click(
       input$forecast_map_marker_click,
       selected_burn_id
+    )
+
+    # Scroll to the selected forecast details on mobile.
+    session$sendCustomMessage(
+      "spot_map_scroll_to_details",
+      list()
     )
   })
 
@@ -1522,6 +1585,7 @@ if (!IS_DEV) {
         source = "map"
       )
     )
+    session$sendCustomMessage("sfog_scroll_to_plot", list())
   })
 
   observeEvent(input$sfog_extract_point, {
@@ -1536,11 +1600,13 @@ if (!IS_DEV) {
         source = "manual"
       )
     )
+    session$sendCustomMessage("sfog_scroll_to_plot", list())
   })
 
   observeEvent(input$sfog_reset_map_click, {
 
     selected_sfog_point(NULL)
+    session$sendCustomMessage("sfog_hide_plot", list())
 
     updateTextInput(
       session,
@@ -1625,6 +1691,7 @@ if (!IS_DEV) {
             forest_name
           ),
           tags$table(
+            class = "sa-burn-list-table",
             style = "
               width:100%;
               border-collapse:separate;
@@ -1653,6 +1720,7 @@ if (!IS_DEV) {
                 font_weight <- if (is_selected) "700" else "600"
 
                 tags$tr(
+                  class = "sa-burn-select-row",
                   style = "border-bottom:1px solid #e6e6e6;cursor:pointer;transition:background-color 0.15s ease;",
                   onclick = paste0(
                     "Shiny.setInputValue('table_burn_click','",
@@ -1825,12 +1893,23 @@ if (!IS_DEV) {
     )
   })
 
+
   output$sfog_point_risk_plot <- renderPlot({
 
     req(selected_sfog_point())
 
     df <- sfog_point_risk()
 
+    # Determine whether the plot is being displayed on a narrow screen.
+    plot_width <- session$clientData$output_sfog_point_risk_plot_width
+
+    is_mobile_plot <- isTRUE(
+      !is.null(plot_width) &&
+        is.finite(plot_width) &&
+        plot_width < 500
+    )
+
+    # Risk category colors.
     risk_colors <- c(
       "1" = "#58AFDD",
       "2" = "#FFB000",
@@ -1841,13 +1920,19 @@ if (!IS_DEV) {
 
     plot_tz <- df$timezone[1]
 
+    # Use smaller margins on mobile to maximize the plotting area.
     par(
-      mar = c(6.2, 8.2, 3.5, 2) + 0.1,
+      mar = if (is_mobile_plot) {
+        c(6.2, 5.5, 4.2, 1.2) + 0.1
+      } else {
+        c(6.2, 8.2, 3.5, 2) + 0.1
+      },
       bg = "white",
       family = "sans",
       xpd = FALSE
     )
 
+    # Add a small amount of padding to the time axis.
     time_pad <- difftime(
       max(df$time_utc),
       min(df$time_utc),
@@ -1859,6 +1944,7 @@ if (!IS_DEV) {
       max(df$time_utc) + time_pad
     )
 
+    # Initialize the plot.
     plot(
       df$time_utc,
       df$risk,
@@ -1876,6 +1962,7 @@ if (!IS_DEV) {
 
     usr <- par("usr")
 
+    # Background shading for each risk category.
     rect(
       usr[1], 0.75,
       usr[2], 1.5,
@@ -1897,6 +1984,7 @@ if (!IS_DEV) {
       border = NA
     )
 
+    # Draw the risk time series.
     lines(
       df$time_utc,
       df$risk,
@@ -1914,27 +2002,34 @@ if (!IS_DEV) {
       lwd = 1.2
     )
 
+    # Risk category labels.
     axis(
       side = 2,
       at = c(1, 2, 3),
       labels = c("Minimal", "Moderate", "High"),
       las = 1,
       tick = FALSE,
-      cex.axis = 1.05,
+      cex.axis = if (is_mobile_plot) 0.85 else 1.05,
       font.axis = 2,
       col.axis = "#1f2933"
     )
 
+    # Select a manageable number of time labels.
     axis_times <- df$time_utc
 
-    max_labels <- 9
+    max_labels <- if (is_mobile_plot) 5 else 9
 
     if (length(axis_times) > max_labels) {
       axis_times <- axis_times[
-        unique(round(seq(1, length(axis_times), length.out = max_labels)))
+        unique(round(seq(
+          1,
+          length(axis_times),
+          length.out = max_labels
+        )))
       ]
     }
 
+    # Display times in the selected point's local timezone.
     axis.POSIXct(
       side = 1,
       at = axis_times,
@@ -1943,12 +2038,20 @@ if (!IS_DEV) {
         "%m/%d\n%H:%M"
       ),
       las = 2,
-      cex.axis = 0.8,
+      cex.axis = if (is_mobile_plot) 0.7 else 0.8,
       col.axis = "#344054"
     )
 
-    title(
-      main = paste0(
+    # Shorten the title on mobile to prevent clipping.
+    plot_title <- if (is_mobile_plot) {
+      paste0(
+        "Superfog Risk: ",
+        round(df$lat[1], 4),
+        ", ",
+        round(df$lon[1], 4)
+      )
+    } else {
+      paste0(
         "Superfog Risk at ",
         round(df$lat[1], 4),
         ", ",
@@ -1956,13 +2059,25 @@ if (!IS_DEV) {
         " (",
         plot_tz,
         ")"
-      ),
+      )
+    }
+
+    title(
+      main = plot_title,
       adj = 0,
-      cex.main = 1.15,
+      cex.main = if (is_mobile_plot) 0.85 else 1.15,
       font.main = 2,
       col.main = "#243447"
     )
   })
+
+  # Keep the point-risk plot active while its container is hidden.
+  outputOptions(
+    output,
+    "sfog_point_risk_plot",
+    suspendWhenHidden = FALSE
+  )
+
 
   output$sfog_cache_message <- renderUI({
 
