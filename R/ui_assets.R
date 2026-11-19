@@ -803,9 +803,34 @@ app_theme_css <- function() {
       .container-fluid { padding-left: 10px; padding-right: 10px; }
       .sa-header { padding: 12px 14px; margin: 6px 0 12px; }
       .sa-header-title { font-size: 21px; line-height: 1.25; }
-      .nav-tabs { display: flex; flex-wrap: wrap; gap: 4px; padding-left: 0; }
-      .nav-tabs > li { float: none; margin-bottom: 0; }
-      .nav-tabs > li > a { font-size: 13px; padding: 10px 11px; margin-right: 0; }
+      /* Keep all four navigation tabs on one row on mobile. */
+      .nav-tabs {
+        display: flex;
+        flex-wrap: nowrap;
+        gap: 3px;
+        padding-left: 0;
+        width: 100%;
+      }
+
+      .nav-tabs > li {
+        float: none;
+        flex: 1 1 0;
+        min-width: 0;
+        margin-bottom: 0;
+      }
+
+      .nav-tabs > li > a {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 44px;
+        padding: 8px 3px;
+        margin-right: 0;
+        font-size: 12px;
+        line-height: 1.15;
+        text-align: center;
+        white-space: normal;
+      }
       .sa-spot-map .leaflet { height: min(58vh, 480px) !important; min-height: 310px; }
       .sa-map-swipe-hint { display: block; font-size: 12px; line-height: 1.4; color: #46566a; background: #edf3f7; padding: 9px 11px; border-radius: 0 0 8px 8px; }
       .sa-spot-details-heading { display: flex; flex-direction: column; gap: 4px; padding: 4px 2px 12px; color: #243447; }
@@ -873,6 +898,41 @@ app_theme_css <- function() {
       .sa-sfog-map-wrap .sa-map-legend-title { font-size: 14px; margin-bottom: 5px; }
       .sa-sfog-map-wrap .sa-map-legend-row { font-size: 12px; margin-bottom: 3px; }
       .sa-sfog-map-wrap .leaflet-control-zoom a { width: 36px; height: 36px; line-height: 36px; }
+      /* Fit the five-column screening table within mobile forecast cards. */
+      .sa-screening-table {
+        width: 100%;
+        min-width: 0;
+      }
+
+      .sa-screening-table table {
+        width: 100% !important;
+        max-width: 100%;
+        table-layout: fixed;
+        font-size: 11px !important;
+      }
+
+      .sa-screening-table th,
+      .sa-screening-table td {
+        padding: 7px 2px !important;
+        text-align: center !important;
+        overflow-wrap: anywhere;
+        vertical-align: middle !important;
+      }
+
+      .sa-screening-table th {
+        font-size: 10px !important;
+        line-height: 1.25;
+      }
+
+      .sa-screening-table td {
+        font-size: 11px !important;
+        line-height: 1.4;
+      }
+
+      .sa-screening-table td span {
+        max-width: 100%;
+        box-sizing: border-box;
+      }
 
     }
 

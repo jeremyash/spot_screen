@@ -352,7 +352,10 @@ build_selected_info <- function(
 
     sfog_box,
 
-    htmltools::HTML(base::as.character(kbl_table)),
+    htmltools::div(
+      class = "sa-screening-table",
+      htmltools::HTML(base::as.character(kbl_table))
+    ),
 
     # Screening category legend ----
 

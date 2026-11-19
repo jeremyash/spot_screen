@@ -144,7 +144,10 @@ ui <- fluidPage(
               leafletOutput("forecast_map", height = "650px")
             ),
             uiOutput("aqi_loading_overlay"),
-            div(class = "sa-map-swipe-hint", "Scroll down for forecast details · Use two fingers to move the map")
+            div(
+              class = "sa-map-swipe-hint",
+              "Mobile map: Tap a fire icon to view its forecast. Use +/− to zoom. Swipe to scroll the page."
+            )
 
           ),
           div(
@@ -1159,8 +1162,10 @@ server <- function(input, output, session) {
           function setDragMode() {
             if (media.matches) {
               map.dragging.disable();
+              map.touchZoom.disable();
             } else {
               map.dragging.enable();
+              map.touchZoom.enable();
             }
           }
           setDragMode();
