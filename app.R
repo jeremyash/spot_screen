@@ -45,6 +45,10 @@ r8 <- st_read("data/region_8", quiet = TRUE) |>
 
 r8_forests$forest_id <- seq_len(nrow(r8_forests))
 
+# Simplified boundaries for map display only.
+r8_forests_display <- readRDS("data/r8_forests_display.rds")
+r8_display <- readRDS("data/region_8_display.rds")
+
 cache_url <- "https://raw.githubusercontent.com/jeremyash/southern-area-forecast-cache/cache-data/cache/spot_superfog_cache.rds"
 
 sfog_display_cache_url <- "https://raw.githubusercontent.com/jeremyash/southern-area-forecast-cache/cache-data/cache/ndfd_superfog_display_cache.rds"
@@ -75,6 +79,53 @@ if (IS_DEV) {
       )
     }
   )
+}
+
+# Shared spot forecast cache for all sessions in this R process.
+shared_cache_data <- reactiveVal(initial_cache)
+
+# Refresh the shared production cache every 60 seconds.
+if (!IS_DEV) {
+
+  cancel_cache_refresh <- NULL
+
+  refresh_shared_cache <- function() {
+
+    tryCatch({
+
+      fresh_cache <- download_remote_cache(
+        paste0(cache_url, "?t=", as.integer(Sys.time()))
+      )
+
+      shared_cache_data(fresh_cache)
+
+    }, error = function(e) {
+
+      message(
+        "Spot cache refresh failed; retaining previous cache: ",
+        conditionMessage(e)
+      )
+    })
+
+    cancel_cache_refresh <<- later::later(
+      refresh_shared_cache,
+      delay = 60
+    )
+  }
+
+  cancel_cache_refresh <- later::later(
+    refresh_shared_cache,
+    delay = 60
+  )
+
+  # Cancel the scheduled refresh when the application stops.
+  shiny::onStop(function() {
+
+    if (is.function(cancel_cache_refresh)) {
+      cancel_cache_refresh()
+    }
+
+  })
 }
 
 # 5. User Interface ----
@@ -784,7 +835,7 @@ server <- function(input, output, session) {
 
   ## 6.1 State and Cache Objects ----
 
-  cache_data <- reactiveVal(initial_cache)
+  cache_data <- shared_cache_data
 
   spot_base_map_ready <- reactiveVal(FALSE)
   spot_markers_ready <- reactiveVal(FALSE)
@@ -814,23 +865,6 @@ server <- function(input, output, session) {
   selected_sfog_point <- reactiveVal(NULL)
 
   ## 6.2 Cache Loading Observers ----
-
-  ### Refresh production spot forecast cache ----
-
-  if (!IS_DEV) {
-
-    observe({
-      invalidateLater(60 * 1000, session)
-
-      try({
-        fresh_cache <- download_remote_cache(
-          paste0(cache_url, "?t=", as.integer(Sys.time()))
-        )
-        cache_data(fresh_cache)
-      }, silent = TRUE)
-    })
-
-  }
 
   observeEvent(input$main_tabs, {
 
@@ -1091,12 +1125,6 @@ server <- function(input, output, session) {
       spot_base_map_ready(TRUE)
     }, add = TRUE)
 
-    df <- cache_data()$forecast_df
-
-    df_map <- df |>
-      latest_spot_forecasts() |>
-      offset_duplicate_points()
-
     fire_icon_url_today <- make_fire_icon_path("today")
     fire_icon_url_yesterday <- make_fire_icon_path("yesterday")
 
@@ -1120,7 +1148,7 @@ server <- function(input, output, session) {
       addTiles() |>
       setView(lng = -88.11, lat = 34.95, zoom = 5) |>
       addPolygons(
-        data = r8,
+        data = r8_display,
         color = "#5b6573",
         weight = 1.2,
         opacity = 0.55,
@@ -1128,7 +1156,7 @@ server <- function(input, output, session) {
         options = pathOptions(clickable = FALSE)
       ) |>
       addPolygons(
-        data = r8_forests,
+        data = r8_forests_display,
         layerId = ~paste0("forest_", forest_id),
         fillColor = "#228B22",
         fillOpacity = 0.18,
@@ -1151,6 +1179,8 @@ server <- function(input, output, session) {
         options = layersControlOptions(collapsed = TRUE),
         position = "bottomleft"
       ) |>
+      hideGroup("AQI Forecast Today") |>
+      hideGroup("AQI Forecast Tomorrow") |>
       addControl(
         html = spot_map_reset_button(),
         position = "topright"
@@ -1188,14 +1218,14 @@ server <- function(input, output, session) {
         lat2 = 38
       ) |>
       addPolygons(
-        data = r8,
+        data = r8_display,
         color = "#5b6573",
         weight = 1.2,
         opacity = 0.55,
         fill = FALSE
       ) |>
       addPolygons(
-        data = r8_forests,
+        data = r8_forests_display,
         color = "#4f6f52",
         weight = 0.8,
         opacity = 0.55,
@@ -1429,13 +1459,11 @@ server <- function(input, output, session) {
   observeEvent(input$forecast_map_bounds, {
     leafletProxy("forecast_map") |>
       showGroup("Today") |>
-      hideGroup("Yesterday") |>
-      hideGroup("AQI Forecast Today") |>
-      hideGroup("AQI Forecast Tomorrow")
+      hideGroup("Yesterday")
 
   }, once = TRUE)
 
-  observeEvent(cache_data(), {
+  observeEvent(list(cache_data(), spot_base_map_ready()), {
 
     req(spot_base_map_ready())
 
@@ -1504,9 +1532,26 @@ server <- function(input, output, session) {
       }
     }
 
-    leaflet::leafletProxy("forecast_map") |>
-      leaflet::showGroup("Today") |>
-      leaflet::hideGroup("Yesterday")
+    # Preserve the user's selected forecast day during cache updates.
+    selected_day <- isolate(input$map_layer_choice)
+
+    if (is.null(selected_day)) {
+      selected_day <- "Today"
+    }
+
+    if (identical(selected_day, "Yesterday")) {
+
+      leaflet::leafletProxy("forecast_map") |>
+        leaflet::showGroup("Yesterday") |>
+        leaflet::hideGroup("Today")
+
+    } else {
+
+      leaflet::leafletProxy("forecast_map") |>
+        leaflet::showGroup("Today") |>
+        leaflet::hideGroup("Yesterday")
+
+    }
 
     spot_markers_ready(TRUE)
 
