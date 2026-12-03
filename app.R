@@ -1472,8 +1472,7 @@ server <- function(input, output, session) {
     df <- cache_data()$forecast_df
 
     df_map <- df |>
-      latest_spot_forecasts() |>
-      offset_duplicate_points()
+      latest_spot_forecasts()
 
     fire_icon_today <- leaflet::icons(
       iconUrl = make_fire_icon_path("today"),
@@ -1507,8 +1506,8 @@ server <- function(input, output, session) {
         leaflet::leafletProxy("forecast_map") |>
           leaflet::addMarkers(
             data = df_today,
-            lng = ~offset_lon,
-            lat = ~offset_lat,
+            lng = ~lon,
+            lat = ~lat,
             layerId = ~forecast_version_id,
             group = "Today",
             label = ~project_name,
@@ -1521,8 +1520,8 @@ server <- function(input, output, session) {
         leaflet::leafletProxy("forecast_map") |>
           leaflet::addMarkers(
             data = df_yesterday,
-            lng = ~offset_lon,
-            lat = ~offset_lat,
+            lng = ~lon,
+            lat = ~lat,
             layerId = ~forecast_version_id,
             group = "Yesterday",
             label = ~project_name,
