@@ -42,19 +42,12 @@ build_selected_info <- function(
     forecast_df$spot_id[clicked_idx[1]]
   )
 
-  selected_date <- as.Date(
-    lubridate::with_tz(
-      forecast_df$issuanceTime[clicked_idx[1]],
-      "America/New_York"
-    )
+  forecast_dates <- get_local_issuance_date(
+    forecast_df$issuanceTime,
+    forecast_df$issuance_tz
   )
 
-  forecast_dates <- as.Date(
-    lubridate::with_tz(
-      forecast_df$issuanceTime,
-      "America/New_York"
-    )
-  )
+  selected_date <- forecast_dates[clicked_idx[1]]
 
   idx <- base::which(
     get_forecast_request_id(forecast_df$spot_id) == request_id &
@@ -74,6 +67,8 @@ build_selected_info <- function(
     )
   ]
 
+  version_idx <- idx
+
   ## 3. Select requested version or default to newest ----
 
   if (
@@ -90,11 +85,6 @@ build_selected_info <- function(
       idx <- matching_idx
     }
   }
-
-  version_idx <- base::which(
-    get_forecast_request_id(forecast_df$spot_id) == request_id &
-      forecast_dates == selected_date
-  )
 
   idx <- idx[1]
 
@@ -114,14 +104,9 @@ build_selected_info <- function(
     "forecast_version_id" %in% names(version_rows)
   ) {
 
-    version_labels <- vapply(
-      seq_len(nrow(version_rows)),
-      function(i) {
-        format_issued_datetime(
-          version_rows$issuanceTime[i]
-        )
-      },
-      character(1)
+    version_labels <- format_issued_datetime(
+      version_rows$issuanceTime,
+      version_rows$issuance_tz
     )
 
     version_choices <- stats::setNames(
@@ -137,7 +122,8 @@ build_selected_info <- function(
   ## 5. Format selected forecast issuance ----
 
   issued_display <- format_issued_datetime(
-    selected_row$issuanceTime[1]
+    selected_row$issuanceTime[1],
+    selected_row$issuance_tz[1]
   )
 
   if (base::is.null(sfog_df)) {

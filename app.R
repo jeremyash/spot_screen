@@ -1713,7 +1713,10 @@ server <- function(input, output, session) {
     burns_tbl <- burns_tbl %>%
       mutate(
         issued_order = ifelse(issued == "Today", 0, 1),
-        issued_display = format_issued_datetime(issuanceTime)
+        issued_display = format_issued_datetime(
+          issuanceTime,
+          issuance_tz
+        )
       ) %>%
       arrange(forest, issued_order, desc(issuanceTime), project_name)
 

@@ -25,24 +25,34 @@ download_remote_cache <- function(url) {
   x
 }
 
-# 2. Format Forecast Issuance Time ----
+# 2. Determine Local Forecast Issuance Date ----
 
-format_issued_datetime <- function(x) {
-  if (length(x) == 0 || all(is.na(x))) return(NA_character_)
+get_local_issuance_date <- function(x, tz) {
 
-  x_posix <- suppressWarnings(lubridate::ymd_hms(x, tz = "UTC"))
+  dates <- vapply(
+    seq_along(x),
+    function(i) {
+      as.numeric(as.Date(x[i], tz = tz[i]))
+    },
+    numeric(1)
+  )
 
-  if (all(is.na(x_posix))) {
-    x_posix <- suppressWarnings(lubridate::ymd_hm(x, tz = "UTC"))
-  }
+  as.Date(dates, origin = "1970-01-01")
+}
 
-  if (all(is.na(x_posix))) {
-    x_posix <- suppressWarnings(as.POSIXct(x, tz = "UTC"))
-  }
+# 3. Format Forecast Issuance Time ----
 
-  if (all(is.na(x_posix))) {
-    return(as.character(x))
-  }
+format_issued_datetime <- function(x, tz) {
 
-  format(lubridate::with_tz(x_posix, "America/New_York"), "%Y-%m-%d %H:%M %Z")
+  vapply(
+    seq_along(x),
+    function(i) {
+      format(
+        x[i],
+        format = "%Y-%m-%d %H:%M %Z",
+        tz = tz[i]
+      )
+    },
+    character(1)
+  )
 }

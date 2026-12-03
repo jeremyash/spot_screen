@@ -26,11 +26,9 @@ latest_spot_forecasts <- function(df) {
     dplyr::mutate(
       forecast_request_id = get_forecast_request_id(spot_id),
 
-      forecast_local_date = as.Date(
-        lubridate::with_tz(
-          issuanceTime,
-          "America/New_York"
-        )
+      forecast_local_date = get_local_issuance_date(
+        issuanceTime,
+        issuance_tz
       )
     ) |>
     dplyr::arrange(
