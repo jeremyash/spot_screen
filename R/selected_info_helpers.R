@@ -30,15 +30,17 @@ build_selected_info <- function(
 
   # Find issuances for the selected request and local date ----
 
-  request_id <- get_forecast_request_id(clicked_id)
-
   clicked_idx <- base::which(
-    forecast_df$spot_id == clicked_id
+    forecast_df$forecast_version_id == clicked_id
   )
-
+  
   if (base::length(clicked_idx) == 0) {
     return(NULL)
   }
+  
+  request_id <- get_forecast_request_id(
+    forecast_df$spot_id[clicked_idx[1]]
+  )
 
   selected_date <- as.Date(
     lubridate::with_tz(

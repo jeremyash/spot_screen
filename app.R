@@ -1509,7 +1509,7 @@ server <- function(input, output, session) {
             data = df_today,
             lng = ~offset_lon,
             lat = ~offset_lat,
-            layerId = ~spot_id,
+            layerId = ~forecast_version_id,
             group = "Today",
             label = ~project_name,
             labelOptions = marker_label_opts,
@@ -1523,7 +1523,7 @@ server <- function(input, output, session) {
             data = df_yesterday,
             lng = ~offset_lon,
             lat = ~offset_lat,
-            layerId = ~spot_id,
+            layerId = ~forecast_version_id,
             group = "Yesterday",
             label = ~project_name,
             labelOptions = marker_label_opts,
@@ -1762,7 +1762,7 @@ server <- function(input, output, session) {
             ),
             tags$tbody(
               lapply(seq_len(nrow(forest_df)), function(i) {
-                is_selected <- identical(selected_burn_id(), forest_df$spot_id[i])
+                is_selected <- identical(selected_burn_id(), forest_df$forecast_version_id[i])
 
                 row_bg <- if (is_selected) "#e8f4ea" else "transparent"
                 border_color <- if (is_selected) "#228B22" else "transparent"
@@ -1774,7 +1774,7 @@ server <- function(input, output, session) {
                   style = "border-bottom:1px solid #e6e6e6;cursor:pointer;transition:background-color 0.15s ease;",
                   onclick = paste0(
                     "Shiny.setInputValue('table_burn_click','",
-                    forest_df$spot_id[i],
+                    forest_df$forecast_version_id[i],
                     "', {priority: 'event'});"
                   ),
                   onmouseover = if (!is_selected) "this.style.backgroundColor='#f5f5f5';" else "",
